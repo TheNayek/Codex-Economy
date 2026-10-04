@@ -159,6 +159,70 @@ class RolloutTests(unittest.TestCase):
         self.assertEqual(1, parsed["duplicate_response_records"])
         self.assertEqual(5, parsed["own_turns"][0]["usage"]["total_tokens"])
 
+    def test_invalid_usage_blocks_verification_without_crashing(self):
+        invalid_values = ("unknown", "3", True, -1, 1.5, 3.0,
+                          float("inf"), float("-inf"), float("nan"), [], {})
+        for value in invalid_values:
+            with self.subTest(value=value):
+                rows = rollout_events()
+                rows[2]["payload"]["usage"] = {"input_tokens": value, "output_tokens": 2}
+                second = event("token_usage_record", {
+                    **rows[2]["payload"], "response_id": "resp-2",
+                })
+                rows.insert(3, second)
+                parsed = observe.parse_rollout(self.write_rollout(rows), THREAD)
+                self.assertFalse(parsed["integrity_ok"])
+                self.assertEqual(2, parsed["malformed_attribution_records"])
+                self.assertEqual(0, parsed["own_usage_response_count"])
+                verdict = observe.execution_verdict(parsed, [], "gpt-6-luna", "high")
+                self.assertEqual("unknown", verdict["result"])
+                self.assertEqual("malformed_or_truncated_rollout", verdict["reason"])
+
+    def test_valid_response_does_not_mask_malformed_usage(self):
+        rows = rollout_events()
+        rows.insert(3, event("token_usage_record", {
+            **rows[2]["payload"], "response_id": "resp-2",
+            "usage": {"input_tokens": "unknown"},
+        }))
+        parsed = observe.parse_rollout(self.write_rollout(rows), THREAD)
+        self.assertEqual(1, parsed["own_usage_response_count"])
+        self.assertEqual(1, parsed["malformed_attribution_records"])
+        self.assertFalse(parsed["integrity_ok"])
+        self.assertEqual("unknown",
+                         observe.execution_verdict(parsed, [], "gpt-6-luna", "high")["result"])
+
+    def test_valid_usage_preserves_zero_optional_null_and_unknown_fields(self):
+        rows = rollout_events()
+        rows[2]["payload"]["usage"] = {
+            "input_tokens": 0, "output_tokens": 2,
+            "cached_input_tokens": None, "future_metric": "unrecognized",
+        }
+        parsed = observe.parse_rollout(self.write_rollout(rows), THREAD)
+        self.assertTrue(parsed["integrity_ok"])
+        self.assertEqual({"input_tokens": 0, "output_tokens": 2},
+                         parsed["own_turns"][0]["usage"])
+        self.assertEqual("verified",
+                         observe.execution_verdict(parsed, [], "gpt-6-luna", "high")["result"])
+
+    def test_valid_response_usage_is_summed(self):
+        rows = rollout_events()
+        rows.insert(3, event("token_usage_record", {
+            **rows[2]["payload"], "response_id": "resp-2",
+        }))
+        parsed = observe.parse_rollout(self.write_rollout(rows), THREAD)
+        self.assertTrue(parsed["integrity_ok"])
+        self.assertEqual(2, parsed["own_usage_response_count"])
+        self.assertEqual(10, parsed["own_turns"][0]["usage"]["total_tokens"])
+
+    def test_nonfinite_ordinals_do_not_crash(self):
+        for value in (float("inf"), float("-inf"), float("nan")):
+            with self.subTest(value=value):
+                rows = rollout_events()
+                for row in rows:
+                    row["ordinal"] = value
+                parsed = observe.parse_rollout(self.write_rollout(rows), THREAD)
+                self.assertIsNone(parsed["rollout_max_ordinal"])
+
     def test_truncated_record_is_unknown(self):
         parsed = observe.parse_rollout(self.write_rollout(rollout_events(), truncated=True), THREAD)
         self.assertFalse(parsed["integrity_ok"])

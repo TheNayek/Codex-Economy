@@ -4,7 +4,7 @@
   "profiles": {},
   "routing": {
     "DEFAULT": {
-      "model": "gpt-6-sol",
+      "model": "gpt-6.1-sol",
       "model_reasoning_effort": "high",
       "service_tier": "default"
     },
@@ -24,7 +24,7 @@
       "service_tier": "default"
     },
     "CONTINUITY": {
-      "model": "gpt-6-sol",
+      "model": "gpt-6.1-sol",
       "model_reasoning_effort": "medium",
       "service_tier": "default"
     }
@@ -69,14 +69,14 @@
     },
     "sol-worker": {
       "description": "Implementation worker using the Sol model for a bounded change.",
-      "model": "gpt-6-sol",
+      "model": "gpt-6.1-sol",
       "model_reasoning_effort": "medium",
       "developer_instructions": "Implement only the bounded brief, keep one writer for shared files, return compact evidence, and escalate decisions or blockers to the root agent.",
       "service_tier": "default"
     },
     "sol-worker-high": {
       "description": "Higher-reasoning Sol implementation worker for a bounded change.",
-      "model": "gpt-6-sol",
+      "model": "gpt-6.1-sol",
       "model_reasoning_effort": "high",
       "developer_instructions": "Implement only the bounded brief, keep one writer for shared files, return compact evidence, and escalate decisions or blockers to the root agent.",
       "service_tier": "default"

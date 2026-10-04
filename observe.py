@@ -7,9 +7,9 @@ does not read or print user messages, titles, previews, item_json, tool
 arguments, tool output, encrypted content, or configuration files.
 
 Usage (from the workspace):
-    py work/observe.py --account main
-    py work/observe.py --account main --since 1788775973
-    py work/observe.py --account main --ids ID [ID ...] --json
+    py observe.py --account main
+    py observe.py --account main --since 1788775973
+    py observe.py --account main --ids ID [ID ...] --json
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def source_class(value: Any) -> str | None:
 def as_int(value: Any) -> int | None:
     try:
         return int(value) if value is not None else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -111,7 +111,15 @@ def extract_usage(value: Any) -> dict[str, int] | None:
         "reasoning_output_tokens",
         "total_tokens",
     )
-    result = {key: as_int(value.get(key)) for key in allowed if value.get(key) is not None}
+    result: dict[str, int] = {}
+    for key in allowed:
+        count = value.get(key)
+        if count is None:
+            continue
+        # Counts must be JSON integers; coercion can hide malformed evidence.
+        if type(count) is not int or count < 0:
+            return None
+        result[key] = count
     return result or None
 
 

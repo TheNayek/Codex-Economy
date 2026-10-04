@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.0-preview.1 - Tool selection, GPT-6.1 Sol and reliability (2026-10-04)
+
+### Tool selection and recovery
+
+- Choose CLI, MCP/connector and UI tools per operation, with project exceptions
+  and verification, native fidelity and total work as the selection criteria.
+- Distinguish runtime launch failures from permission denials; continue useful
+  authorized work without repeating equivalent failures or bypassing access rules.
+- Include the tool guide in the public export. No integrations or runtime
+  permission changes are installed; savings remain unmeasured.
+
+### GPT-6.1 Sol and source alignment
+
+- Retain the approved GPT-6.1 Sol preset in the bundled public templates:
+  DEFAULT high, CONTINUITY medium, sol-worker medium and sol-worker-high high.
+  Keep Luna routes, Astra exceptions, Standard speed and public runtime_defaults={}.
+- Align community onboarding and the installer runbook across source copies.
+  Existing local manifests and installed homes still require deliberate migration.
+- Preserve released version history and historical GPT-6 Sol arithmetic; add
+  root-heavy measurement guidance without claiming measured quota savings.
+- Document the common implementation and reviewed public templates separately
+  from private installation manifest/policy, wrappers and evidence.
+- Add mirror drift comparison and validation corrections: checks must describe
+  what ran, blockers and remaining uncertainty; offline tests, live routing,
+  hosted CI and savings evidence remain separate claims.
+- Reject malformed token counts instead of falsely verifying execution or
+  crashing aggregation; report non-object transaction JSON as a controlled error.
+- Complete authorized next steps and make remaining work explicit at handoff,
+  distinguishing local changes, validation and publication/deployment status.
+
 ## 0.4.0 — evidence-driven execution
 
 - Add a policy-level work/check/repair cycle, completion criteria, bounded

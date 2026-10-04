@@ -23,9 +23,10 @@ selecting deep xhigh never moves DEFAULT to the frontier model or changes its
 high effort. Optional sol-worker-high remains high. The bundled template uses
 medium for tester/mechanical. Inspect manifest.local.json for the actual values
 and confirm every resulting model/effort pair is supported, especially balanced
-high for DEFAULT and any deep xhigh choice. DEFAULT's Sol high is a conservative
-daily choice, not a proven optimum; official starting efforts are Sol medium,
-Luna high, and Astra low. Astra medium or xhigh may be chosen manually for a
+high for DEFAULT and any deep xhigh choice. DEFAULT's GPT-6.1 Sol high is a
+conservative daily choice, not a proven optimum over medium. Official guidance
+starts from the client's default effort; the GPT-6.1 Sol API default is medium.
+Astra medium or xhigh may be chosen manually for a
 specific need. A difficult task may start on Astra without a failed Sol attempt.
 Existing manifest.local.json choices are never overwritten by init or silently
 merged from a new public template. Compare and edit local choices deliberately.
@@ -37,6 +38,14 @@ into an existing local manifest.
 Codex role files can take precedence over explicit spawn arguments. Start new
 tasks after updates. Read-only role instructions do not establish filesystem
 isolation: effective parent runtime permissions may apply.
+
+GPT-6.1 Sol replaces GPT-6 Sol in DEFAULT, CONTINUITY, sol-worker and
+sol-worker-high; Luna routes and Astra exceptions retain their model/effort pairs.
+OpenAI describes near-Astra performance for complex work at lower cost. Compare
+accepted tasks before assuming equivalent quality or subscription savings.
+Account availability, configured routes, and attributable execution are separate
+checks. Starting a new task and inspecting execution is required before claiming
+an installed role actually used GPT-6.1 Sol.
 
 ## Troubleshooting
 
@@ -54,10 +63,20 @@ isolation: effective parent runtime permissions may apply.
 The observer depends on internal state_5.sqlite / rollout formats. A successful
 offline test validates supported fixtures, not every client version.
 
-Official references checked on 2026-09-25:
-[configuration](https://learn.chatgpt.com/docs/config-file/config-reference),
-[precedence](https://learn.chatgpt.com/docs/config-file/config-basic),
-[subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+Official references:
+
+- [Configuration](https://learn.chatgpt.com/docs/config-file/config-reference),
+  [precedence](https://learn.chatgpt.com/docs/config-file/config-basic), and
+  [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+- [Codex models](https://learn.chatgpt.com/docs/models#gpt-61-sol): account/client
+  availability and starting from the client's default effort.
+- [GPT-6.1 Sol API specifications](https://developers.openai.com/api/docs/models/gpt-6.1-sol):
+  medium API default and low/medium/high/xhigh/max support; client controls can differ.
+- [Codex pricing](https://learn.chatgpt.com/docs/pricing#token-rates):
+  Standard credit rates and included-plan usage caveats.
+
+Model, pricing and configuration pages were rechecked on 2026-10-04. Earlier
+worked arithmetic retains its original model and historical source-check dates.
 
 No controlled savings benchmark is included. See [the protocol](MEASURING.md).
 

@@ -39,16 +39,18 @@ python economy.py self-test
 ## 2. Adapt to the account
 
 Choose a light model for direct bounded work and Luna roles, a balanced model
-for Sol DEFAULT, continuity and workers, and a frontier model for brief or
+for GPT-6.1 Sol DEFAULT, continuity and workers, and a frontier model for brief or
 difficult decisions. The tiers may use the same model at different supported
 efforts if that fits the available account. Avoid maximal reasoning and premium speed by default.
 
-Bundled examples: DEFAULT = Sol high, QUICK = Astra low,
-DEEP = Astra high, DIRECT = Luna high, CONTINUITY = Sol medium.
-All use Standard speed. Sol high for daily work is a conservative starting
-choice, not a proven optimum; official starting efforts are Sol medium, Luna
-high and Astra low. Astra medium or xhigh are manual options for a specific
-need. Choose Astra directly when warranted; no failed cheaper attempt is required.
+Bundled examples: DEFAULT = GPT-6.1 Sol high, QUICK = Astra low,
+DEEP = Astra high, DIRECT = Luna high, CONTINUITY = GPT-6.1 Sol medium.
+Sol workers use GPT-6.1 Sol medium/high. All use Standard speed. DEFAULT high
+is a conservative project preset, not a proven optimum over medium. Official
+guidance starts from the client's default effort; the GPT-6.1 Sol API default
+is medium. Astra medium or xhigh are manual options for a specific need.
+Choose Astra directly when warranted; no failed cheaper attempt is required.
+See [compatibility and official references](docs/COMPATIBILITY.md).
 
 Initialize a local manifest with confirmed choices. Replace the uppercase
 placeholders with actual values; never pass placeholders literally:
@@ -62,7 +64,7 @@ roles, balanced to DEFAULT at high effort, CONTINUITY at the chosen balanced
 effort, and Sol workers. Deep maps to QUICK at low effort and DEEP at the
 chosen deep effort. Choosing deep xhigh cannot move DEFAULT to the frontier
 model or change its high effort. Confirm that each model supports every
-resulting effort, including Sol high for DEFAULT and sol-worker-high. Review
+resulting effort, including balanced high for DEFAULT and sol-worker-high. Review
 the generated local manifest, especially the role efforts. Init refuses an
 existing local file;
 for an existing install, inspect and deliberately edit that file instead of
@@ -72,7 +74,7 @@ When migrating a prior six-role install, the new manifest retires the old
 implementer role only if its file still matches the installer's ownership
 snapshot. An edited or unowned role is reported as a collision for review.
 
-The standard public preset has empty runtime_defaults and does not manage
+The standard public preset has `runtime_defaults={}` and does not manage
 Windows sandbox mode or web search. Preserve this setting. Do not change
 approval policies, reviewer settings, writable roots, MCP, or authentication
 to make installation easier.

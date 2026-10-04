@@ -23,7 +23,7 @@ PUBLIC_FILES = (
     'examples/manifest.template.json', 'examples/policy.template.md',
     'examples/measurement.csv', 'examples/delegation-brief.md',
     'docs/COMPATIBILITY.md', 'docs/MEASURING.md', 'docs/RELEASING.md',
-    'docs/EXECUTION.md',
+    'docs/EXECUTION.md', 'docs/TOOLS.md',
     '.github/workflows/ci.yml', '.github/PULL_REQUEST_TEMPLATE.md',
     '.github/ISSUE_TEMPLATE/bug_report.md',
     '.github/ISSUE_TEMPLATE/workflow_evidence.md',
@@ -121,16 +121,46 @@ def build(output: Path, root: Path = ROOT) -> dict[str, object]:
     return {'files': len(payload), 'output': str(output), 'history_included': False}
 
 
+def check_mirror(mirror: Path, root: Path = ROOT) -> dict[str, object]:
+    """Compare the reviewed public payload without overwriting either tree."""
+    payload = public_payload(root)
+    mirror = mirror.absolute()
+    _no_links(mirror)
+    if not mirror.is_dir():
+        raise ExportError('mirror must be an existing directory')
+    mismatches = []
+    for name, expected in payload.items():
+        path = mirror / name
+        _no_links(path)
+        try:
+            actual = path.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            mismatches.append(name)
+            continue
+        except (OSError, UnicodeError) as exc:
+            raise ExportError(f'cannot read mirror input: {name}') from exc
+        actual = actual.replace('\r\n', '\n').replace('\r', '\n').encode('utf-8')
+        if actual != expected:
+            mismatches.append(name)
+    if mismatches:
+        raise ExportError('public mirror drift: ' + ', '.join(sorted(mismatches)))
+    return {'files': len(payload), 'matches': True}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument('--check', action='store_true', help='Validate public inputs without writing')
+    choice.add_argument('--check-mirror', type=Path, help='Compare an existing public tree without writing')
     choice.add_argument('--output', type=Path, default=Path('dist/public'))
     args = parser.parse_args(argv)
     try:
         if args.check:
             payload = public_payload()
             print(f'public-check: PASS ({len(payload)} allowlisted files; heuristic scan)')
+        elif args.check_mirror is not None:
+            result = check_mirror(args.check_mirror)
+            print(f"public-mirror: PASS ({result['files']} allowlisted files; no writes)")
         else:
             output = args.output if args.output.is_absolute() else ROOT / args.output
             print(json.dumps(build(output), indent=2))

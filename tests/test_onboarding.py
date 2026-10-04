@@ -17,7 +17,7 @@ class OnboardingTests(unittest.TestCase):
         self.temp = WorkspaceTempDirectory(ROOT, prefix='test-onboard-')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.manifest, self.digest = economy._load_manifest(ROOT / 'manifest.json')
+        self.manifest, self.digest = economy._load_manifest(ROOT / 'examples' / 'manifest.template.json')
         self.policy, _ = economy._load_policy(self.manifest)
         (self.root / 'manifest.json').write_text(json.dumps(self.manifest), encoding='utf-8')
         (self.root / 'policy.md').write_text(self.policy, encoding='utf-8')

@@ -31,6 +31,7 @@ class EconomyTests(unittest.TestCase):
         # preset, which intentionally preserves sandbox and web-search settings.
         cls.manifest["runtime_defaults"] = {"windows_sandbox": "unelevated", "web_search": "live"}
         cls.manifest["retired_profiles"] = ["CRITICAL"]
+        cls.manifest["retired_agents"] = ["implementer"]
         cls.manifest["profiles"] = {
             "main": str(ROOT / "synthetic-profiles" / "main"),
             "alt": str(ROOT / "synthetic-profiles" / "alt"),
@@ -371,6 +372,23 @@ class EconomyTests(unittest.TestCase):
         recovered = economy._recover_home(home)
         self.assertEqual(recovered["recovered"], [txid])
         self.assertFalse(txdir.exists())
+
+    def test_nonobject_and_malformed_transaction_metadata_is_rejected_without_config_changes(self):
+        invalid_metadata = ("[]", "null", "7", '"text"', "{")
+        for index, metadata in enumerate(invalid_metadata):
+            with self.subTest(metadata=metadata):
+                home = self.root / f"home-invalid-metadata-{index}"
+                home.mkdir()
+                (home / "config.toml").write_text('[agents]\ncustom=true\n', encoding="utf-8")
+                installed = self.install(home)
+                config_path = home / "config.toml"
+                config_before = config_path.read_bytes()
+                txdir = home / economy.BACKUP_DIR_NAME / installed["transaction"]
+                (txdir / "transaction.json").write_text(metadata, encoding="utf-8")
+
+                with self.assertRaisesRegex(economy.EconomyError, "invalid transaction metadata"):
+                    economy._verify_home(home, self.manifest, self.digest, self.policy)
+                self.assertEqual(config_path.read_bytes(), config_before)
 
     def test_transaction_cannot_target_unmanaged_file(self):
         home = self.home(); outside = home / "auth.json"; outside.write_text("keep")

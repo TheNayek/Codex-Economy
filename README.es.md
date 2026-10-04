@@ -7,7 +7,7 @@
 
 Codex Economy es un kit instalable para quien usa Codex pero no sabe cuándo
 delegar trabajo acotado, aumentar el razonamiento o ejecutar una tarea completa
-con un modelo pequeño. Un responsable Sol lleva el trabajo cotidiano; agentes
+con un modelo pequeño. Un responsable GPT-6.1 Sol lleva el trabajo cotidiano; agentes
 Luna o Sol resuelven partes definidas cuando conviene delegar. Pásale este
 repositorio a Codex: inspeccionará tu entorno, adaptará los perfiles, aplicará
 la configuración y comprobará el resultado.
@@ -32,19 +32,31 @@ dependencias de Python.
 
 | Tarea | Punto de partida |
 | --- | --- |
-| Trabajo cotidiano, incluso funcionalidades abiertas | **DEFAULT**: responsable Sol high a velocidad Standard |
+| Trabajo cotidiano, incluso funcionalidades abiertas | **DEFAULT**: responsable GPT-6.1 Sol high a velocidad Standard |
 | Trabajo breve que necesita más criterio global | **QUICK**: Astra low |
 | Tarea completamente acotada y verificable | **DIRECT**: Luna high |
-| Trabajo complejo de alcance conocido o continuidad útil de Sol | **CONTINUITY**: Sol medium |
+| Trabajo complejo de alcance conocido o continuidad útil de Sol | **CONTINUITY**: GPT-6.1 Sol medium |
 | Decisiones o diagnósticos difíciles o ambiguos | **DEEP**: Astra high cuando haga falta |
 
-La plantilla propone Sol high como responsable habitual, con agentes Luna para
-trabajo acotado y Sol medium para implementación compleja. Es una elección
-conservadora para la calidad aceptada y el uso total de la cuenta, **no un óptimo
-demostrado ni una garantía de ahorro**. Los esfuerzos iniciales oficiales son
-Sol medium, Luna high y Astra low; DEFAULT usa Sol high deliberadamente. Adapta
-los modelos y esfuerzos a tu cuenta. Astra medium o xhigh son opciones manuales
-para una necesidad concreta; DEEP no requiere un intento previo fallido.
+La plantilla propone GPT-6.1 Sol high como responsable habitual, con agentes Luna
+para trabajo acotado y GPT-6.1 Sol medium para implementación compleja. Es una
+elección conservadora para la calidad aceptada y el uso total de la cuenta,
+**no un óptimo demostrado ni una garantía de ahorro**. La guía oficial parte del
+esfuerzo predeterminado del cliente; en la API de GPT-6.1 Sol es medium.
+DEFAULT usa high deliberadamente; CONTINUITY conserva medium para alcance
+conocido. Adapta los modelos y esfuerzos a tu cuenta. Astra medium o xhigh son
+opciones manuales para una necesidad concreta; DEEP no requiere un intento previo fallido.
+
+GPT-6.1 Sol sustituye a GPT-6 Sol en DEFAULT, CONTINUITY y ambos workers Sol.
+OpenAI lo presenta con rendimiento cercano a Astra para trabajo complejo a menor
+coste; compara tareas aceptadas antes de asumir calidad equivalente o ahorro de
+cuota. QUICK/DEEP conservan Astra para los casos más exigentes.
+[Referencias oficiales y compatibilidad](docs/COMPATIBILITY.md).
+
+Los roles explorer, researcher y worker usan Luna high; tester y mechanical usan
+Luna medium. sol-worker usa GPT-6.1 Sol medium y sol-worker-high usa GPT-6.1 Sol
+high. El límite configurado de tres agentes hijos depende del runtime y no es
+una obligación de llenar plazas. [Brief acotado](examples/delegation-brief.md).
 
 La política instalada también limita contexto y delegación innecesarios.
 Incluye reintentos, revisión y correcciones en el coste del trabajo. Puede
@@ -65,11 +77,16 @@ progreso y escalar recursos solo con motivos concretos. Codex conserva el estado
 los presupuestos y las pausas del Goal; Economy conserva permisos y elecciones
 existentes. [Guía de ejecución](docs/EXECUTION.md).
 
+La elección entre CLI, MCP e interfaz se hace por operación, según cobertura,
+fidelidad, comprobación y trabajo total. La política distingue fallos del runtime
+de denegaciones de permisos y permite continuar trabajo autorizado con una
+herramienta adecuada disponible. [Guía de herramientas](docs/TOOLS.md).
+
 ## Una idea de la diferencia potencial
 
 Para un **ejemplo de consumo idéntico** de 20.000 tokens de entrada sin caché,
 80.000 de entrada con caché y 10.000 de salida a velocidad Standard, las tarifas
-oficiales consultadas el 25/09/2026 dan:
+históricas de GPT-6 consultadas el 25/09/2026 dan:
 
 | Modelo | Créditos calculados para esos tokens |
 | --- | ---: |
@@ -77,6 +94,7 @@ oficiales consultadas el 25/09/2026 dan:
 | GPT-6 Sol | 3,900 |
 | GPT-6 Luna | 0,195 |
 
+Este ejemplo histórico usa GPT-6 Sol, no el preset GPT-6.1 Sol.
 Son cálculos de créditos, **no ahorro medido ni una conversión al porcentaje de
 cuota de tu suscripción**. Tampoco suponen que los tres modelos resuelvan igual
 una tarea con esos tokens.
@@ -129,7 +147,9 @@ los perfiles CLI no añaden botones a la aplicación.
 
 `sync` administra cinco perfiles, siete roles, cuatro campos de agentes y el bloque
 marcado de AGENTS.md. Conserva tus preferencias de modelo principal, permisos,
-búsqueda web e integraciones. No copia credenciales. Las colisiones con archivos
+búsqueda web e integraciones. La plantilla pública conserva `runtime_defaults={}`.
+No copia credenciales. Los wrappers personales `Launch.ps1` y `economy.ps1`
+quedan fuera del paquete público; usa los perfiles CLI indicados arriba. Las colisiones con archivos
 ajenos se rechazan. [Detalles de seguridad](SECURITY.md).
 
 Aplicar DEFAULT al modelo principal requiere una acción explícita:
@@ -167,6 +187,9 @@ Las pruebas automatizadas usan datos sintéticos y no ejecutan modelos.
 ¿Quieres dos cuentas simultáneas? Ese es el objetivo de
 [**Codex Dual**](https://github.com/TheNayek/Codex-Dual), un proyecto independiente.
 Economy funciona con una sola cuenta.
+
+Consulta las [instrucciones de publicación](docs/RELEASING.md) para mantener
+las fuentes y comprobar diferencias.
 
 [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE).
 Proyecto independiente, sin afiliación con OpenAI.

@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -92,6 +92,28 @@ class PortableSetupTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--workspace", result.stdout)
+
+    def test_doctor_preserves_local_strategy_and_does_not_write(self):
+        home = self.base / "profiles" / "main" / ".codex"
+        manifest = economy._init_manifest(str(home), "main", self.base)
+        output = StringIO()
+        with redirect_stdout(output):
+            code = economy.main(["doctor", "--manifest", str(manifest)])
+        self.assertEqual(code, 0)
+        self.assertFalse(home.exists())
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["routes"]["DEFAULT"]["model"], self.manifest["routing"]["DEFAULT"]["model"])
+        self.assertEqual(report["model_availability"], "not_checked")
+        home.mkdir(parents=True)
+        config = home / "config.toml"
+        raw = b'private_field = "synthetic-private-value"\n[windows]\nsandbox = "unelevated"\n'
+        config.write_bytes(raw)
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(economy.main(["doctor", "--manifest", str(manifest)]), 0)
+        self.assertEqual(config.read_bytes(), raw)
+        self.assertNotIn("synthetic-private-value", output.getvalue())
+        self.assertEqual(sorted(p.name for p in home.iterdir()), ["config.toml"])
 
 
 if __name__ == "__main__":

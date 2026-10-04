@@ -4,6 +4,7 @@ work/
 *.log
 economy-backups/
 dist/
+products/
 manifest.local.json
 .env
 .env.*

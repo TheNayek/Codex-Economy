@@ -8,7 +8,7 @@
 
 Codex Economy is an installable toolkit for people who use Codex but don't know
 when to delegate bounded work, when to spend more reasoning, or when to run a
-task directly on a smaller model. A Sol owner can handle everyday work, while
+task directly on a smaller model. A GPT-6.1 Sol owner can handle everyday work, while
 Luna or Sol workers take well-defined pieces when delegation helps. Hand this
 repository to Codex: it inspects your setup,
 adapts the presets, installs them, and verifies the result.
@@ -33,20 +33,32 @@ home directory. No API key, background service, or Python dependencies required.
 
 | Your task | Starting profile | Why |
 | --- | --- | --- |
-| Everyday agentic work, including open-ended features | **DEFAULT** | Sol high owns the task at Standard speed |
+| Everyday agentic work, including open-ended features | **DEFAULT** | GPT-6.1 Sol high owns the task at Standard speed |
 | Brief work needing stronger task-level judgment | **QUICK** | Astra low |
 | Fully bounded, verifiable task | **DIRECT** | Luna high can finish the whole task |
-| Known-scope complex work or valuable Sol context | **CONTINUITY** | Sol medium can own the task |
+| Known-scope complex work or valuable Sol context | **CONTINUITY** | GPT-6.1 Sol medium can own the task |
 | Difficult or ambiguous decisions or diagnosis | **DEEP** | Astra high; choose it directly when warranted |
 
-The bundled example uses Sol high as the ordinary owner, with Luna roles for
-bounded work and Sol medium for complex implementation. This is a conservative
-starting choice for accepted quality and total account usage, **not a proven
-optimum or savings guarantee**. Official starting efforts are Sol medium, Luna
-high, and Astra low; DEFAULT deliberately uses Sol high. Adapt model IDs and
-efforts to what your account actually offers. Astra medium or xhigh are manual
-options when a specific task warrants them; DEEP does not require a failed
-cheaper attempt. Confirm support before using an optional effort.
+The bundled example uses GPT-6.1 Sol high as the ordinary owner, with Luna roles
+for bounded work and GPT-6.1 Sol medium for complex implementation. This is a
+conservative starting choice for accepted quality and total account usage,
+**not a proven optimum or savings guarantee**. Official guidance starts from
+the client's default effort; the GPT-6.1 Sol API default is medium. DEFAULT
+deliberately uses high, while CONTINUITY retains medium for known scope.
+Adapt model IDs and efforts to what your account actually offers. Astra medium
+or xhigh are manual options when a specific task warrants them; DEEP does not
+require a failed cheaper attempt. Confirm support before using an optional effort.
+
+GPT-6.1 Sol replaces GPT-6 Sol in DEFAULT, CONTINUITY, and both Sol workers.
+OpenAI describes it as near-Astra performance for complex work at lower cost;
+compare accepted tasks before assuming equivalent quality or subscription
+savings. QUICK/DEEP retain Astra for the most demanding judgment.
+[Official references and compatibility](docs/COMPATIBILITY.md).
+
+Roles use Luna high for explorer, researcher, and worker; Luna medium for tester
+and mechanical; GPT-6.1 Sol medium for sol-worker; and GPT-6.1 Sol high for
+sol-worker-high. The configured cap is three children, subject to runtime limits,
+without a target to fill. Use [the bounded brief](examples/delegation-brief.md).
 
 The installed policy also asks Codex to keep delegation bounded, avoid filling
 agent slots by habit, preserve useful context, and count retries and review as
@@ -66,6 +78,11 @@ unproductive attempts, and bounded model escalation when the evidence warrants
 it. Goal lifecycle, budgets and pauses remain native; runtime permissions and
 existing model choices are preserved. [Execution guide](docs/EXECUTION.md).
 
+Choose CLI, MCP and UI tools per operation, using coverage, native fidelity,
+verification and total work as the criteria. The policy also distinguishes
+runtime failures from permission denials and continues useful authorized work
+when a suitable tool remains available. [Tool selection guide](docs/TOOLS.md).
+
 ## What's inside?
 
 - **Native profiles and roles:** regular Codex configuration, no external router.
@@ -81,7 +98,7 @@ to compare accepted work, total effort, failures, and human rework.
 ## An idea of the potential difference
 
 For an **assumed identical workload** of 20k uncached input, 80k cached input,
-and 10k output tokens at Standard speed, the official rates checked on
+and 10k output tokens at Standard speed, the historical GPT-6 rates checked on
 2026-09-25 give:
 
 | Model | Calculated credits for those tokens |
@@ -90,6 +107,7 @@ and 10k output tokens at Standard speed, the official rates checked on
 | GPT-6 Sol | 3.900 |
 | GPT-6 Luna | 0.195 |
 
+This historical example uses GPT-6 Sol, not the GPT-6.1 Sol preset.
 These are credit calculations, **not measured savings, equal-quality results,
 or a conversion to subscription quota**. The model may need different token
 totals to finish the task. See [the source, formula and workload scenarios](docs/MEASURING.md#worked-estimates-what-could-model-selection-change), including a case where retries make the change more expensive.
@@ -147,7 +165,9 @@ are not extra Desktop buttons, and old tasks can retain old settings.
 Ordinary `sync` manages five profile files, seven agent definitions, four
 `[agents]` configuration fields, and the marked Economy block in `AGENTS.md`.
 It preserves root model preferences, sandbox/approval settings, web search,
-writable roots, and unrelated integrations. It never copies auth credentials.
+writable roots, and unrelated integrations. The public template has `runtime_defaults={}` and preserves those settings.
+It never copies auth credentials. Personal `Launch.ps1` and `economy.ps1`
+wrappers are excluded from the public package; select CLI profiles as shown above.
 
 Applying DEFAULT as your root preference is a **separate explicit operation**:
 
@@ -192,6 +212,8 @@ not whether a model is better or cheaper. [Details](docs/MEASURING.md).
 
 Want two independent Codex accounts side by side? That's a separate product:
 [**Codex Dual**](https://github.com/TheNayek/Codex-Dual). Economy works with one account.
+
+For source maintenance and drift checks, see [release instructions](docs/RELEASING.md).
 
 [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) ·
 [MIT license](LICENSE). Unofficial; not affiliated with OpenAI.

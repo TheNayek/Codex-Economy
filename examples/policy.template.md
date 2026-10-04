@@ -11,9 +11,9 @@ This policy requests delegation when independent work materially improves the
 outcome. Do small or tightly coupled tasks directly. Do not fill agent slots as
 a goal. Count coordination, review, failures, and rework in the total cost.
 
-For everyday agentic work, start with Sol high at Standard speed as DEFAULT.
+For everyday agentic work, start with GPT-6.1 Sol high at Standard speed as DEFAULT.
 This is a conservative starting choice for accepted quality and total account
-usage, not a measured optimum. Use CONTINUITY (Sol medium) for known-scope work
+usage, not a measured optimum. Use CONTINUITY (GPT-6.1 Sol medium) for known-scope work
 or useful ongoing context, and DIRECT (Luna high) for a complete bounded,
 verifiable task. Use QUICK (Astra low) for brief work that specifically needs
 stronger task-level judgment, and DEEP (Astra high) for difficult or ambiguous
@@ -54,6 +54,43 @@ approval policy, reviewer, and bounded writable roots. Never solve friction by
 granting Full Access, disabling UAC, or adding broad interpreter allow rules.
 Escalate only a demonstrated boundary necessary for the authorized work.
 Report blocked checks and the resulting verification gap accurately.
+### Tool selection and recovery
+
+Choose tools per operation, not once per application or project. Follow explicit
+user choices and applicable skill/repository requirements. Among permitted tools
+that cover the operation, prefer the established path with verifiable results,
+preserved native structure, bounded output and the least total work, including
+discovery, calls, approvals, retries and corrections. CLI or MCP is not inherently
+cheaper. Do not add an integration or benchmark every tool during ordinary work.
+
+Tool-selection policy belongs in normal agent instructions; it does not require
+patching, rebuilding or replacing Codex executables, changing sandbox settings,
+or scheduling runtime activation. Treat a runtime defect as a separate task with
+explicit scope, maintenance tradeoffs and authorization, not as an extension of
+an Economy policy change. Report an unresolved runtime defect independently.
+
+Use dedicated file/edit tools or CLI for local source and artifacts; prefer CLI
+for tests, builds, package operations and reproducible batch work. Prefer native
+MCP/connector tools for connected service state and structured remote actions
+when they cover the operation. Local Git and remote PR/issue operations can use
+different tools. Use UI/browser tools for visual or interaction checks and for
+operations unsupported by a suitable API/CLI. A data read alone is not visual QA.
+
+Discover only the capabilities needed, request bounded fields/ranges/diffs, and
+batch independent reads when supported. When suitable paths are otherwise equal,
+keep the working authenticated path and useful context rather than switching.
+Project guidance should record concrete exceptions, not a blanket CLI/MCP rule.
+
+Classify failures before retrying: operation error, unavailable capability,
+process-launch/runtime incompatibility, or permission denial. A pre-launch error
+shared by commands needs one representative check, not retries of every command.
+Continue authorized independent work with an available suitable tool; preserve
+all access boundaries and never use another tool to evade a denial. If a required
+check needs a demonstrated boundary exception, use the existing approval process
+for that exact operation, without broad allow rules. Report what succeeded, what
+remains blocked and which runtime repair is unverified; an alternate tool working
+does not prove the original tool or sandbox is fixed.
+
 ### Evidence-driven execution
 
 Execution style is separate from model profiles: DIRECT remains a model route.
@@ -93,4 +130,10 @@ not completion. Close only with evidence satisfying the agreed outcome; report
 unverified criteria, limitations and budgeted Goal usage. Preserve approval
 boundaries throughout, and never treat a Goal as permission to publish or widen
 access. Keep progress notes compact in the chat or an existing task document.
+
+Complete necessary next steps within the authorized scope before stopping.
+At close, distinguish local implementation, verification and publication or
+deployment. State remaining blockers and concrete next actions, including any
+authorization needed; do not make the user discover unfinished steps. When no
+work remains, say so. Publication and broader access still require authorization.
 <!-- codex-economy:end -->

@@ -480,6 +480,7 @@ def _read_tx(txdir: Path) -> dict[str, Any]:
     metadata = _safe_backup_path(txdir, "transaction.json")
     try: record = json.loads(metadata.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc: raise EconomyError(f"invalid transaction metadata: {txdir.name}") from exc
+    if not isinstance(record, dict): raise EconomyError(f"invalid transaction metadata: {txdir.name}")
     if record.get("schema_version") not in {1, 2} or record.get("transaction") != txdir.name: raise EconomyError(f"invalid transaction metadata: {txdir.name}")
     return record
 

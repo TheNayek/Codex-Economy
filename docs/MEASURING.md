@@ -11,8 +11,8 @@ These are **credit-cost calculations for assumed workloads, not measured quota
 savings or predictions of your account's remaining hours**. They help explain
 why matching the model to the task can matter.
 
-Official Standard-speed rates, checked **2026-09-25**, in credits per million
-tokens:
+Historical GPT-6 Standard-speed rates, checked **2026-09-25**, in credits per million
+tokens. These worked examples use GPT-6 Sol, not the GPT-6.1 Sol preset:
 
 | Model | Uncached input | Cached input | Output |
 | --- | ---: | ---: | ---: |
@@ -68,7 +68,7 @@ usage across the owner, subagents, review and retries. Do not advertise these
 percentages as "Codex Economy saves X% of your quota."
 
 One optional workflow has an Astra owner delegating bounded pieces. The bundled
-DEFAULT now starts with Sol high; this Astra example illustrates a task whose
+DEFAULT now starts with GPT-6.1 Sol high; this Astra example illustrates a task whose
 judgment needs warrant a frontier owner. Here is one
 **hypothetical** Standard-speed credit calculation that counts the owner twice,
 for planning and for review. Token quantities are assumptions, not observed
@@ -141,6 +141,37 @@ This starts a real Codex task and consumes quota. To test delegation, add
 `--roles explorer,tester --fork-turns none` and choose an appropriate owner
 profile. Use a disposable workspace. It validates routing and completion, not
 relative quality or savings. A timeout may leave children to inspect in Codex.
+
+## Interpreting a root-heavy workload
+
+Do not substitute SQLite lifetime token totals for weekly quota. Include active
+chats created before the reporting window, attribute each response to its own
+model/effort, deduplicate inherited history, and keep guardian/review usage
+separate when its billing is unknown. Missing usage is unknown, not zero.
+
+At Standard rates checked on 2026-09-29, a token-weighted credit proxy is
+`((input - cached) * input_rate + cached * cached_rate + output * output_rate) / 1e6`.
+Use 250/25/1250 for Astra, 50/2.5/250 for GPT-6.1 Sol, 50/5/250 for
+GPT-6 Sol, and 2.5/0.25/12.5 for Luna. Price each response by the model it
+actually used; do not reprice historical Sol 6 responses as Sol 6.1.
+Reasoning output is already part of output; cached input is part of input.
+These [published credit rates](https://learn.chatgpt.com/docs/pricing) are not a
+conversion from tokens to included Pro allowance. Report unknown service tier.
+
+If 95% of a workload's comparable cost is Astra root work, moving half of that
+work to historical GPT-6 Sol at unchanged token volume gives a hypothetical 38% reduction;
+moving three quarters gives 57%. Retries, cache behavior, reasoning volume and
+acceptance can change the result. These scenarios use the historical Sol 6 ratio, not a new GPT-6.1 Sol savings
+estimate, and are not measured quota savings.
+Even eliminating the entire other 5% cannot solve root-dominated consumption.
+
+Compare DEFAULT GPT-6.1 Sol High with CONTINUITY GPT-6.1 Sol Medium on accepted real tasks.
+A single deterministic coding probe cannot establish broad quality or a weekly
+quota multiplier. Escalate hard tasks to Astra without requiring a failed Sol
+attempt, and record the reason and all correction work.
+For demanding tasks, compare GPT-6.1 Sol with Astra under the same acceptance
+criteria. Near-Astra is official positioning, not a guarantee of equivalent
+quality on your workload. Keep Luna for bounded tasks where it meets the checks.
 
 ## Measure an iterative task
 

@@ -117,6 +117,35 @@ class PublicExportTests(unittest.TestCase):
         with self.assertRaisesRegex(build_public.ExportError, "symlink or reparse point"):
             build_public.public_payload(self.root)
 
+    def test_public_mirror_accepts_equivalent_line_endings_without_writes(self):
+        output = self.root / "dist" / "mirror"
+        build_public.build(output, self.root)
+        readme = output / "README.md"
+        readme.write_bytes(readme.read_bytes().replace(b"\n", b"\r\n"))
+        sentinel = output / "manifest.local.json"
+        sentinel.write_text("private local choices", encoding="utf-8")
+        before = {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+        result = build_public.check_mirror(output, self.root)
+        self.assertTrue(result["matches"])
+        self.assertEqual(len(build_public.public_payload(self.root)), result["files"])
+        after = {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+
+    def test_public_mirror_reports_changed_manifest_and_missing_source(self):
+        output = self.root / "dist" / "mirror"
+        build_public.build(output, self.root)
+        (output / "manifest.json").write_text('{"profiles": {}}', encoding="utf-8")
+        (output / "economy.py").unlink()
+        with self.assertRaisesRegex(build_public.ExportError,
+                                    "public mirror drift: economy.py, manifest.json"):
+            build_public.check_mirror(output, self.root)
+
+    def test_public_mirror_requires_existing_directory(self):
+        output = self.root / "absent"
+        with self.assertRaisesRegex(build_public.ExportError, "existing directory"):
+            build_public.check_mirror(output, self.root)
+        self.assertFalse(output.exists())
+
     def test_output_outside_dist_is_rejected(self):
         output = self.root / "elsewhere" / "public"
         with self.assertRaisesRegex(build_public.ExportError, "below this checkout/dist"):
