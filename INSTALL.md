@@ -45,7 +45,9 @@ efforts if that fits the available account. Avoid maximal reasoning and premium 
 
 Bundled examples: DEFAULT = GPT-6.1 Sol high, QUICK = Astra low,
 DEEP = Astra high, DIRECT = Luna high, CONTINUITY = GPT-6.1 Sol medium.
-Sol workers use GPT-6.1 Sol medium/high. All use Standard speed. DEFAULT high
+Sol workers use GPT-6.1 Sol medium/high. Profiles request Standard speed.
+Subagents inherit the root session's actual tier and sandbox. If read-only
+access must be enforced, verify the parent is read-only before starting. DEFAULT high
 is a conservative project preset, not a proven optimum over medium. Official
 guidance starts from the client's default effort; the GPT-6.1 Sol API default
 is medium. Astra medium or xhigh are manual options for a specific need.

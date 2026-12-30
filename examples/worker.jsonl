@@ -1,0 +1,6 @@
+{"type":"session_meta","payload":{"id":"root"}}
+{"type":"token_usage_record","payload":{"thread_id":"root","turn_id":"setup","response_id":"a","usage":{"total_tokens":800}}}
+{"type":"session_meta","payload":{"id":"worker"}}
+{"type":"turn_context","payload":{"turn_id":"implementation"}}
+{"type":"token_usage_record","payload":{"thread_id":"worker","turn_id":"implementation","response_id":"c","usage":{"total_tokens":1800}}}
+{"type":"event_msg","payload":{"type":"task_complete","turn_id":"implementation"}}

@@ -36,8 +36,16 @@ otherwise migration stops with a collision. New roles are not silently merged
 into an existing local manifest.
 
 Codex role files can take precedence over explicit spawn arguments. Start new
-tasks after updates. Read-only role instructions do not establish filesystem
-isolation: effective parent runtime permissions may apply.
+tasks after updates. Current [subagent rules](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+keep the parent sandbox and root service tier in effect. The read-only
+instructions for explorer and researcher describe expected behavior.
+For enforced isolation use a read-only parent session. Legacy role fields
+in the preset cannot guarantee isolation or Standard speed.
+
+On 2026-12-30 the bundled catalog in Codex CLI 0.180.0-alpha.5.1 on Windows
+listed all three preset model IDs with their configured efforts. Check with
+`codex debug models --bundled` where available. This offline check does not
+verify account access, actual routing or compatibility with every client.
 
 GPT-6.1 Sol replaces GPT-6 Sol in DEFAULT, CONTINUITY, sol-worker and
 sol-worker-high; Luna routes and Astra exceptions retain their model/effort pairs.

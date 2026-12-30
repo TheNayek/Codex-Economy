@@ -119,7 +119,43 @@ models cautiously: they are not equal to price, credits, or subscription quota.
 Account usage windows can also include other concurrent tasks and reset during
 a test, so a before/after percentage is not isolated evidence by itself.
 
+As of 2026-10-06, OpenAI states that auto-review **safety checks** are free and
+do not count toward plan usage limits when signed in with a ChatGPT account.
+Keep their elapsed time, decisions and any observed tokens separate from charged
+task usage; zero plan usage does not mean zero processing or zero latency.
+Ordinary agent recovery after a denial, code reviews and other agent work are
+not covered by that exemption. Do not infer API billing, historical refunds or
+account-specific metering from it. [Official plan guidance](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
 ## Inspect a local task
+
+Run `python observe.py --demo` from the checkout with Python 3.11 or newer.
+The [root](../examples/root.jsonl) records 800 tokens for setup and 400 for
+review. The [worker](../examples/worker.jsonl) inherits the first response
+and records 1,800 tokens of its own. Counting the inherited copy again would
+give 3,800 instead of 3,000. These inputs are invented.
+
+For a local report use `python observe.py --home ABSOLUTE_HOME --root THREAD_ID --summary`.
+Replace both placeholders. Copy the thread ID from the session or use
+the ID from its rollout filename. Use the actual profile directory.
+The scope includes the whole selected thread and all reachable descendants,
+including corrections and failed turns with reported usage. For a long chat,
+this can cover multiple tasks. Use a fresh thread for a bounded comparison.
+
+The summary counts unique response IDs within each matching thread. It sums
+only explicit `total_tokens` values. It excludes inherited responses, database
+lifetime counts and context snapshots. A dash means no usable total.
+Usage records without a usable thread ID are skipped and flag the report
+as partial. Valid responses still count. Records explicitly attributed to
+another thread are ignored as possible inherited history. Conflicting
+duplicates or malformed usage in an identified response exclude that
+thread's tokens.
+A partial report can show known subtotals. Missing local data may be
+undetectable, and these counts cannot establish billing or acceptance.
+The separate `--since` diagnostic filters thread creation time, not turn time.
+
+The following detailed diagnostic may expose local paths, thread IDs and tool
+names. Keep it private. The summary contains only fixed labels and counts.
 
 ```sh
 python observe.py --account main --root TASK_ID --json
@@ -146,8 +182,11 @@ relative quality or savings. A timeout may leave children to inspect in Codex.
 
 Do not substitute SQLite lifetime token totals for weekly quota. Include active
 chats created before the reporting window, attribute each response to its own
-model/effort, deduplicate inherited history, and keep guardian/review usage
-separate when its billing is unknown. Missing usage is unknown, not zero.
+model/effort, deduplicate inherited history, and keep auto-review safety checks
+separate from ordinary code review and recovery. Apply the dated ChatGPT plan
+exemption above only to the covered checks; other billing and missing usage
+remain unknown, not zero. Do not price free safety-check tokens as charged
+task credits merely because a transcript records them.
 
 At Standard rates checked on 2026-09-29, a token-weighted credit proxy is
 `((input - cached) * input_rate + cached * cached_rate + output * output_rate) / 1e6`.
@@ -183,3 +222,27 @@ model or entering a new turn. Record unavailable checks and baseline failures.
 Compare accepted outcomes under equivalent checks, not just loop counts or
 native completion status. A Goal token budget is not a quota prediction, and
 policy regression tests do not measure model behavior or savings.
+
+## Test repository learning across sessions
+
+Use a small pilot on existing project records, not a new memory database. Pick
+one verified reusable lesson and a fixed task that would expose its recurrence.
+Retain the same inputs, checkout/revision and acceptance criterion across runs.
+Include a superseded or irrelevant entry to check scope and freshness handling.
+
+1. Have one session preserve the lesson in its existing canonical record.
+2. Start a fresh session from the other account/client against that revision,
+   without past chat history or the answer pasted into the prompt. Give the task
+   and repository entrypoint, not an instruction to repeat the expected answer.
+3. Capture the source actually retrieved, the applied decision and the relevant
+   test or artifact evidence. A source citation alone is not application.
+4. Reverse the account/client direction for a second suitable lesson. A synthetic
+   main/alt installation test is not a live-account behavioral result.
+5. Record recurrence, owner corrections, retrieval overhead and attributable
+   owner/child usage. Unknown usage stays unknown; no quota conversion is implied.
+
+Keep compact private pilot evidence with the existing task record or an ignored
+work folder, outside the public export. Report source preparation, installation,
+fresh-session retrieval and demonstrated application separately. One passing
+pilot proves only those tested cases, not universal obedience or lower total
+account usage. Broader adoption follows observed value, not document count.

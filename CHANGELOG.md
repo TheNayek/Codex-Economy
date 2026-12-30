@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0-preview.1 - Local thread reports (release candidate)
+
+- Run `python observe.py --demo` offline or use `--summary --root THREAD_ID`
+  with an explicit Codex home. The summary groups recorded responses by
+  root and descendants, omits identifying metadata and flags gaps.
+- Keep missing roots scoped even with a date filter. Visit each thread once,
+  skip paths outside the profile and flag conflicting response records.
+- Mark missing thread IDs as partial evidence. Count only the responses
+  that can be attributed, even when the same log contains both kinds.
+- Keep the existing model presets and installation defaults.
+
+### Repository-owned learning
+
+- Retrieve scoped knowledge through existing project entrypoints; capture only
+  verified reusable discoveries or explicit owner corrections in canonical
+  records, tests or procedures instead of parallel memory files.
+- Distinguish current, tentative and superseded evidence; share project knowledge
+  across accounts through repository revisions, not runtime databases.
+- Add a fresh-session reuse protocol and preservation tests. Installation and
+  matching files are not evidence of behavioral learning or quota savings.
+- Keep architect advice optional and question-specific. No new role, model route,
+  native memory requirement, external service or runtime change is introduced.
+
 ## 0.5.0-preview.1 - Tool selection, GPT-6.1 Sol and reliability (2026-10-04)
 
 ### Tool selection and recovery

@@ -1,0 +1,7 @@
+{"type":"session_meta","payload":{"id":"root"}}
+{"type":"turn_context","payload":{"turn_id":"setup"}}
+{"type":"token_usage_record","payload":{"thread_id":"root","turn_id":"setup","response_id":"a","usage":{"total_tokens":800}}}
+{"type":"event_msg","payload":{"type":"task_complete","turn_id":"setup"}}
+{"type":"turn_context","payload":{"turn_id":"review"}}
+{"type":"token_usage_record","payload":{"thread_id":"root","turn_id":"review","response_id":"b","usage":{"total_tokens":400}}}
+{"type":"event_msg","payload":{"type":"task_complete","turn_id":"review"}}

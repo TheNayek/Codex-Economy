@@ -235,6 +235,128 @@ class RolloutTests(unittest.TestCase):
                          observe.execution_verdict(parsed, [], "gpt-6-luna", "high")["reason"])
 
 
+class TreeReportTests(unittest.TestCase):
+    def setUp(self):
+        temp = WorkspaceTempDirectory(HERE)
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name) / "fixture-home"
+        self.home.mkdir()
+        db = sqlite3.connect(self.home / "state_5.sqlite")
+        try:
+            db.executescript("""
+                CREATE TABLE threads(id TEXT PRIMARY KEY, created_at INTEGER,
+                    created_at_ms INTEGER, rollout_path TEXT, agent_path TEXT);
+                CREATE TABLE thread_spawn_edges(parent_thread_id TEXT, child_thread_id TEXT);
+            """)
+            for name in (PARENT, THREAD):
+                path = self.home / f"rollout-{name}.jsonl"
+                rows = rollout_events(duplicate=True)
+                path.write_text("".join(json.dumps(r).replace(THREAD, name).replace(
+                    "resp-1", "resp-" + name) + "\n" for r in rows), encoding="utf8")
+                db.execute("INSERT INTO threads VALUES (?,1,1000,?,'PRIVATE_SENTINEL')",
+                           (name, str(path)))
+            db.execute("INSERT INTO thread_spawn_edges VALUES (?,?)", (PARENT, THREAD))
+            db.commit()
+        finally:
+            db.close()
+
+    def read(self, *args):
+        return observe.observe(observe.parse_args(["--home", str(self.home), *args]))
+
+    def test_missing_root_never_expands_to_other_threads(self):
+        result = self.read("--root", TURN, "--since", "0")
+        self.assertEqual([], result["threads"])
+        self.assertFalse(result["selection"]["root_present"])
+
+    def test_summary_is_scoped_deduplicated_and_anonymous(self):
+        with sqlite3.connect(self.home / "state_5.sqlite") as db:
+            db.execute("INSERT INTO thread_spawn_edges VALUES (?,?)", (THREAD, PARENT))
+            db.execute("INSERT INTO thread_spawn_edges VALUES (?,?)", (PARENT, THREAD))
+        db.close()
+        report = observe.summary_text(self.read("--root", PARENT, "--summary"))
+        self.assertIn("Observed tokens: 10", report)
+        self.assertNotIn("Partial", report)
+        for secret in (THREAD, TURN, PARENT, "PRIVATE_SENTINEL", str(self.home)):
+            self.assertNotIn(secret, report)
+
+    def test_missing_descendants_and_outside_paths_are_not_silently_counted(self):
+        with sqlite3.connect(self.home / "state_5.sqlite") as db:
+            db.execute("INSERT INTO thread_spawn_edges VALUES (?,?)", (PARENT, TURN))
+            path = self.home / f"rollout-{THREAD}.jsonl"
+            moved = path.rename(self.home.parent / path.name)
+            db.execute("UPDATE threads SET rollout_path=? WHERE id=?", (str(moved), THREAD))
+        db.close()
+        report = observe.summary_text(self.read("--root", PARENT))
+        self.assertIn("Observed tokens: 5", report)
+        self.assertIn("Partial evidence: 2", report)
+
+    def test_conflicting_duplicates_and_missing_totals_are_unknown(self):
+        for name in (THREAD, PARENT):
+            path = self.home / f"rollout-{name}.jsonl"
+            text = path.read_text(encoding="utf8")
+            if name == THREAD:
+                text = text.replace('"total_tokens": 5', '"total_tokens": 99', 1)
+            else:
+                text = text.replace('"total_tokens": 5', '"other": 5')
+            path.write_text(text, encoding="utf8")
+        report = observe.summary_text(self.read("--root", PARENT))
+        self.assertIn("Observed tokens: unknown", report)
+        self.assertIn("Partial evidence: 2", report)
+
+    def test_unattributed_usage_marks_partial_and_preserves_known_tokens(self):
+        path = self.home / f"rollout-{THREAD}.jsonl"
+        original = path.read_text(encoding="utf8")
+        for value in (None, "", "   ", 7, "missing"):
+            with self.subTest(thread_id=value):
+                payload = {"turn_id": TURN, "response_id": "extra",
+                           "usage": {"total_tokens": 777}}
+                if value != "missing":
+                    payload["thread_id"] = value
+                path.write_text(original + json.dumps(event("token_usage_record", payload)) + "\n",
+                                encoding="utf8")
+                result = self.read("--root", PARENT, "--summary")
+                report = observe.summary_text(result)
+                self.assertIn("Partial evidence: 1", report)
+                self.assertIn("Observed tokens: 10", report)
+                self.assertNotIn("777", report)
+                self.assertEqual(1, result["threads"][1]["rollout"]["unattributed_usage_records"])
+
+    def test_only_unattributed_usage_is_unknown(self):
+        path = self.home / f"rollout-{THREAD}.jsonl"
+        rows = rollout_events()
+        del rows[2]["payload"]["thread_id"]
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf8")
+        report = observe.summary_text(self.read("--root", THREAD))
+        self.assertIn("Observed tokens: unknown", report)
+        self.assertIn("Partial evidence: 1", report)
+
+    def test_demo_excludes_inherited_prefix(self):
+        report = observe.summary_text(observe.demo_result())
+        self.assertIn("Observed tokens: 3,000", report)
+        self.assertNotIn("Partial", report)
+
+    def test_reported_zero_and_missing_response_total_are_different(self):
+        rows = rollout_events()
+        rows[2]["payload"]["usage"] = {"total_tokens": 0}
+        rows.insert(3, event("token_usage_record", {
+            "thread_id": THREAD, "turn_id": TURN, "response_id": "resp-2",
+            "usage": {"input_tokens": 100},
+        }))
+        path = self.home / f"rollout-{THREAD}.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf8")
+        report = observe.summary_text(self.read("--root", THREAD))
+        self.assertIn("Observed tokens: 0", report)
+        self.assertIn("Partial evidence: 1", report)
+
+    def test_summary_rejects_unscoped_or_ambiguous_selection(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        for args in (["--summary"], ["--summary", "--root", THREAD, "--since", "0"],
+                     ["--demo", "--home", str(self.home)], ["--root", "", "--since", "0"]):
+            with self.subTest(args=args), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                observe.parse_args(args)
+
+
 class HistoryTests(unittest.TestCase):
     def test_paginated_status_metadata(self):
         with WorkspaceTempDirectory(HERE) as name:

@@ -20,3 +20,6 @@ docs/PRIVATE-*
 economy-selftest-*/
 test-*/
 temp-*/
+
+# Local tool registry and cache.
+/.atl/

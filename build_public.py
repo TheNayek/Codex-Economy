@@ -13,15 +13,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # No globbing: a newly added file must be reviewed before distribution.
 PUBLIC_FILES = (
-    '.gitattributes', '.gitignore', 'README.md', 'README.es.md', 'LICENSE',
+    '.gitattributes', '.gitignore', 'AGENTS.md', 'README.md', 'README.es.md', 'LICENSE',
     'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md',
     'economy.py', 'observe.py', 'smoke.py', 'workspace_temp.py',
     'build_public.py',
     'tests/test_economy.py', 'tests/test_observe_smoke.py',
     'tests/test_workspace_temp.py', 'tests/test_setup.py', 'tests/test_public.py',
-    'tests/test_onboarding.py', 'INSTALL.md',
+    'tests/test_onboarding.py', 'tests/test_repository_learning.py', 'INSTALL.md',
     'examples/manifest.template.json', 'examples/policy.template.md',
     'examples/measurement.csv', 'examples/delegation-brief.md',
+    'examples/root.jsonl', 'examples/worker.jsonl',
     'docs/COMPATIBILITY.md', 'docs/MEASURING.md', 'docs/RELEASING.md',
     'docs/EXECUTION.md', 'docs/TOOLS.md',
     '.github/workflows/ci.yml', '.github/PULL_REQUEST_TEMPLATE.md',

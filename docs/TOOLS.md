@@ -59,6 +59,33 @@ blocked tests with weaker checks while claiming equivalent validation.
 
 ## Project exceptions and evidence
 
+### Browser connector boundaries
+
+Treat browser-origin approvals, a site's HTTP/authentication limits, connector
+filesystem roots, and the command sandbox as separate controls. Diagnose the
+exact operation and active connector before changing configuration. Fixing an
+upload root does not repair a rate limit or a local process-launch failure.
+
+Use canonical project paths for file tools, including after folder migrations
+or renames. Prefer project-scoped connector settings when supported; a user-level
+root also applies to other chats using that server. Add only required roots,
+not a drive/home root or an unrestricted-path flag. Avoid sharing a persistent
+browser profile between independently running account instances. Preserve
+existing authenticated profiles; do not copy session secrets to a new profile.
+
+Pin a connector version after validating the relevant behavior when unattended
+`latest` upgrades would change the workflow. A stored edit or successful config
+read is not activation: use a supported reload/restart and test the actual file
+operation. Do not stop other chats or kill all browser processes to activate it.
+
+For a Windows child-launch error, compare a harmless command's captured and
+inherited stdio only when it materially diagnoses channel compatibility. An
+owned workspace-local capture can be appropriate if it preserves the same
+permissions, bounded output, error classification and cleanup. It must not
+relax a denied filesystem/network action or hide failed validation. Keep local
+connection recovery separate from per-site denials, with enough non-sensitive
+operation evidence to explain what failed.
+
 Record a short exception only when the project needs it, for example:
 
 ```text

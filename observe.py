@@ -2,9 +2,8 @@
 
 The script reads only the selected account's state_5.sqlite (SQLite URI
 ``mode=ro``), the rollout paths recorded for selected threads, and the
-selected account's thread_history_1.sqlite for status fields.  It deliberately
-does not read or print user messages, titles, previews, item_json, tool
-arguments, tool output, encrypted content, or configuration files.
+selected account's thread_history_1.sqlite for status fields. Rollout lines
+are decoded locally. Conversation text and tool bodies are not reported.
 
 Usage (from the workspace):
     py observe.py --account main
@@ -49,7 +48,7 @@ SAFE_THREAD_COLUMNS = (
 def ro_connect(path: Path) -> sqlite3.Connection:
     """Open a database without creating, writing, or migrating it."""
 
-    uri = f"file:{path.as_posix()}?mode=ro"
+    uri = path.absolute().as_uri() + "?mode=ro"
     db = sqlite3.connect(uri, uri=True, timeout=0.25)
     db.row_factory = sqlite3.Row
     return db
@@ -162,6 +161,7 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
     own_responses: dict[str, dict[str, Any]] = {}
     duplicate_response_records = 0
     malformed_attribution_records = 0
+    unattributed_usage_records = 0
     ambiguous_terminal_ordinals: list[int | None] = []
     identified_terminal_events: list[tuple[str, int | None]] = []
 
@@ -188,6 +188,9 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
                 max_ordinal = ordinal if max_ordinal is None else max(max_ordinal, ordinal)
             payload = event.get("payload")
             if not isinstance(payload, dict):
+                if kind == "token_usage_record":
+                    token_usage_record_count += 1
+                    unattributed_usage_records += 1
                 continue
 
             if kind == "session_meta":
@@ -223,6 +226,11 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
                 token_usage_record_count += 1
                 usage = extract_usage(payload.get("usage"))
                 thread_id = payload.get("thread_id")
+                # An explicit foreign ID can be inherited history. A missing
+                # ID leaves a gap, even if other responses are attributable.
+                if not isinstance(thread_id, str) or not thread_id.strip():
+                    unattributed_usage_records += 1
+                    continue
                 turn_id = payload.get("turn_id")
                 response_id = payload.get("response_id")
                 if expected_thread_id is not None and thread_id == expected_thread_id:
@@ -230,6 +238,9 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
                         malformed_attribution_records += 1
                     elif response_id in own_responses:
                         duplicate_response_records += 1
+                        previous = own_responses[response_id]
+                        if previous["usage"] != usage or previous["turn_id"] != turn_id:
+                            malformed_attribution_records += 1
                     else:
                         own_responses[response_id] = {
                             "turn_id": turn_id,
@@ -327,6 +338,7 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
             "response_ids": response_ids,
             "response_count": len(response_ids),
             "usage": _usage_sum(usage_records),
+            "reported_totals": [u["total_tokens"] for u in usage_records if "total_tokens" in u],
             "task_complete_event": bool(turn.get("task_complete")),
             "error": completion_error,
             "rollout_status": rollout_status,
@@ -377,6 +389,7 @@ def parse_rollout(path: Path, expected_thread_id: str | None = None) -> dict[str
         "own_usage_response_count": len(own_responses),
         "duplicate_response_records": duplicate_response_records,
         "malformed_attribution_records": malformed_attribution_records,
+        "unattributed_usage_records": unattributed_usage_records,
         "ambiguous_terminal_events": ambiguous_terminal_events,
         "integrity_ok": integrity_ok,
         "model_context_windows": sorted(context_windows),
@@ -557,14 +570,24 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--home", help="Absolute profile home for read-only observation")
     parser.add_argument("--manifest", help="Explicit manifest; otherwise prefer manifest.local.json")
     selector = parser.add_mutually_exclusive_group()
-    selector.add_argument("--since", type=int, help="Unix timestamp in seconds")
+    selector.add_argument("--since", type=int, help="Threads created since this Unix time in seconds")
     selector.add_argument("--ids", nargs="+", help="One or more economy task IDs")
     parser.add_argument(
         "--root",
-        help="Optional root ID for a bounded spawn tree (defaults to the current economy root when no --since is given)",
+        help="Thread ID for a bounded spawn tree (otherwise the latest eligible root)",
     )
-    parser.add_argument("--json", action="store_true", dest="as_json")
-    return parser.parse_args(argv)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--json", action="store_true", dest="as_json")
+    mode.add_argument("--summary", action="store_true", help="Aggregate reported tokens for --root and its descendants")
+    mode.add_argument("--demo", action="store_true", help="Show the summary for bundled synthetic data only")
+    args = parser.parse_args(argv)
+    if args.demo and len(argv if argv is not None else sys.argv[1:]) != 1:
+        parser.error("--demo must be used alone")
+    if args.root is not None and (not args.root.strip() or args.ids):
+        parser.error("--root requires an ID and cannot be combined with --ids")
+    if args.summary and (not args.root or args.since is not None):
+        parser.error("--summary requires --root and covers the whole tree")
+    return args
 
 
 def observe(args: argparse.Namespace) -> dict[str, Any]:
@@ -612,7 +635,7 @@ def observe(args: argparse.Namespace) -> dict[str, Any]:
         root = db.execute(
             f"select {safe_select} from threads where id=?", (anchor_id,)
         ).fetchone()
-        if root is None and not args.ids and args.since is None:
+        if root is None and (args.root or (not args.ids and args.since is None)):
             output["selection"] = {
                 "mode": "latest_root_tree",
                 "root_present": False,
@@ -628,24 +651,27 @@ def observe(args: argparse.Namespace) -> dict[str, Any]:
             root_created_ms = (as_int(root["created_at"]) or 0) * 1000 if root is not None else 0
         default_since_s = root_created_ms // 1000
 
-        # Recursive CTE stays inside the current economy tree and does not
-        # inspect historical user-message records.
+        # Visit each thread once, even with repeated edges or malformed cycles.
         tree_rows = []
         if root is not None:
-            tree_rows = db.execute(
-                f"""
-                with recursive tree(id, depth) as (
-                    select ? as id, 0 as depth
-                    union all
-                    select e.child_thread_id, tree.depth + 1
-                    from thread_spawn_edges e join tree on tree.id=e.parent_thread_id
-                )
-                select tree.depth, {', '.join('t.' + column for column in SAFE_THREAD_COLUMNS if column in thread_cols)}
-                from tree join threads t on t.id=tree.id
-                order by tree.depth, coalesce(t.created_at_ms, t.created_at*1000), t.id
-                """,
-                (anchor_id,),
-            ).fetchall()
+            pending = collections.deque([(root, 0)])
+            seen = {anchor_id}
+            while pending:
+                parent, depth = pending.popleft()
+                tree_rows.append(dict(parent, depth=depth))
+                for edge in db.execute(
+                    "select child_thread_id from thread_spawn_edges where parent_thread_id=? order by child_thread_id",
+                    (parent["id"],),
+                ):
+                    child_id = edge[0]
+                    if child_id in seen:
+                        continue
+                    seen.add(child_id)
+                    child = db.execute(f"select {safe_select} from threads where id=?", (child_id,)).fetchone()
+                    if child is None:
+                        output["missing_descendants"] = output.get("missing_descendants", 0) + 1
+                    else:
+                        pending.append((child, depth + 1))
         tree_ids = {str(row["id"]) for row in tree_rows}
         if args.ids:
             requested = [value for value in args.ids if UUID_RE.match(value)]
@@ -700,14 +726,8 @@ def observe(args: argparse.Namespace) -> dict[str, Any]:
                 "unknown_ids": [],
             }
         else:
-            # No selector means the current economy task tree from its root's
-            # creation time. This is the intentionally bounded default.
-            selected_rows = [
-                row
-                for row in tree_rows
-                if (as_int(row["created_at_ms"]) or (as_int(row["created_at"]) or 0) * 1000)
-                >= root_created_ms
-            ]
+            # Spawn edges define the tree, even if a child's clock predates its parent.
+            selected_rows = tree_rows
             output["selection"] = {
                 "mode": "latest_root_tree",
                 "root_present": True,
@@ -745,7 +765,10 @@ def observe(args: argparse.Namespace) -> dict[str, Any]:
                 rollout_path = Path(rollout_path_value)
                 # The database associates this path with the selected ID. A
                 # filename mismatch is skipped to prevent accidental broad reads.
-                if thread_id not in rollout_path.name:
+                if (not rollout_path.is_absolute() or not rollout_path.is_relative_to(home)
+                        or not rollout_path.resolve().is_relative_to(home)):
+                    rollout_error = "associated rollout outside profile home"
+                elif thread_id not in rollout_path.name:
                     rollout_error = "associated rollout filename does not contain thread ID"
                 elif not rollout_path.is_file():
                     rollout_error = "associated rollout file is absent"
@@ -843,13 +866,69 @@ def compact_text(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def summary_text(result: dict[str, Any]) -> str:
+    """Render only fixed labels and counts. Never substitute context or database totals."""
+    groups = {"Root": [], "Subagents": []}
+    for item in result["threads"]:
+        groups["Root" if item["depth"] == 0 else "Subagents"].append(item)
+    lines = ["Scope       Threads   Turns   Responses   Reported tokens"]
+    total = known = 0
+    gaps = result.get("missing_descendants", 0)
+    for label, items in groups.items():
+        turns = responses = subtotal = measured = 0
+        for item in items:
+            rollout = item.get("rollout") or {}
+            own = rollout.get("own_turns", [])
+            turns += len(own)
+            responses += sum(t["response_count"] for t in own)
+            if not rollout.get("integrity_ok") or rollout.get("matching_session_meta_count") != 1:
+                gaps += 1
+                continue
+            history = {h["turn_id"] for h in item.get("history_turns", [])}
+            if (not own or rollout["ambiguous_terminal_events"] or rollout["unattributed_usage_records"]
+                    or history.difference(t["turn_id"] for t in own)
+                    or any(not t["response_count"] or len(t["reported_totals"]) != t["response_count"]
+                           or t["rollout_status"] == "incomplete" for t in own)):
+                gaps += 1
+            for turn in own:
+                subtotal += sum(turn["reported_totals"])
+                measured += len(turn["reported_totals"])
+        total += subtotal
+        known += measured
+        value = f"{subtotal:,}" if measured else "-"
+        lines.append(f"{label:<11}{len(items):>8}{turns:>8}{responses:>12}{value:>18}")
+    lines.append("Observed tokens: " + (f"{total:,}" if known else "unknown"))
+    if gaps:
+        lines.append(f"Partial evidence: {gaps} missing or incomplete thread(s).")
+    if result.get("thread_history_error"):
+        lines.append("Turn history unavailable. Counts rely on local rollouts alone.")
+    lines.append("Recorded responses only. Missing data is unknown. No quota or savings estimate.")
+    return "\n".join(lines)
+
+
+def demo_result() -> dict[str, Any]:
+    examples = Path(__file__).resolve().parent / "examples"
+    return {"threads": [
+        {"depth": depth, "rollout": parse_rollout(examples / f"{name}.jsonl", name)}
+        for depth, name in enumerate(("root", "worker"))
+    ]}
+
+
 def main() -> int:
     args = parse_args()
     try:
-        result = observe(args)
+        result = demo_result() if args.demo else observe(args)
     except (economy.EconomyError, OSError, UnicodeError) as exc:
-        print(f"observe: {exc}", file=sys.stderr)
+        print("observe: source unavailable" if args.summary or args.demo else f"observe: {exc}", file=sys.stderr)
         return 2
+    if args.summary or args.demo:
+        if result.get("state_db_error") or not result["threads"]:
+            print("observe: tree unavailable. Check the home, thread ID and database format.", file=sys.stderr)
+            return 2
+        if args.demo:
+            print("SYNTHETIC DEMO")
+        print(summary_text(result))
+        return 0
     if args.as_json:
         print(json.dumps(result, ensure_ascii=True, indent=2, sort_keys=True))
     else:
