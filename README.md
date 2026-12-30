@@ -1,61 +1,64 @@
 # Codex Economy
 
-**Trace token usage across a Codex thread and its subagents, without counting inherited history twice.**
+**Get more work done with the same Codex subscription.**
 
 [![Offline checks](https://github.com/TheNayek/Codex-Economy/actions/workflows/ci.yml/badge.svg)](https://github.com/TheNayek/Codex-Economy/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [Español](README.es.md)
 
-If you maintain a project with Codex, a worker’s log can include the parent’s earlier work. This local Python tool groups recorded responses by thread so you can see what delegation added.
+Would you use the same model and reasoning effort to update ten links and to figure out why an app sometimes loses data on save?
 
-## Try it in a minute
+Codex Economy helps you decide where to spend your quota. It installs five profiles for choosing a model and reasoning effort by task, plus guidance for Codex on when to delegate. The goal is to finish more work at the same quality, including the time and usage it takes to review and fix the result.
 
-Download the source and open its folder. With Python 3.11 or newer, run the offline example. No account, API key or installation is required.
+## Paste this into Codex
+
+You'll need Git and Python 3.11 or newer. If you'd like to review the changes first, ask Codex for a plan only.
+
+```text
+Install Codex Economy using this guide:
+https://github.com/TheNayek/Codex-Economy/blob/main/INSTALL.md
+
+Check which models and reasoning levels I can use.
+Adapt the five profiles to my account. Keep my default model,
+permissions, integrations and other preferences intact.
+Apply and verify the changes. Tell me which profile to use for my next
+task, how to select it and how to undo the installation.
+```
+
+Installation leaves your current session's model in place. Start a new task to load the roles. In the CLI, try `codex --profile DIRECT`. In the desktop app, select the corresponding model and reasoning effort in the chat composer.
+
+## Which profile should I use?
+
+| What you're about to do | Profile | Example preset |
+| --- | --- | --- |
+| Update ten links and check that they work | **DIRECT** | Luna · high |
+| Add a filter to a screen and write tests for it | **DEFAULT** | Sol 6.1 · high |
+| Continue a migration with a clear plan already in place | **CONTINUITY** | Sol 6.1 · medium |
+| Decide whether a small change breaks compatibility | **QUICK** | Astra · low |
+| Track down an intermittent data loss bug | **DEEP** | Astra · high |
+
+These are the [bundled presets](manifest.json). Your setup may differ depending on which models you can access. You pick the profile at the start. The [working guidelines](policy.md) guide Codex during the task.
+
+For those ten links, one agent can make the changes and check them. For the data loss bug, it may be worth spending more reasoning up front. Three failed fixes eat into your quota too.
+
+## Is it worth it for your workload?
+
+[Compare similar tasks](docs/MEASURING.md#a-small-comparison-you-can-reproduce) against the same acceptance criteria. Include retries, review and fixes until the result works. Any savings depend on your workload and plan.
+
+Curious how much of the recorded usage came from subagents? Run this optional demo from the project directory. It uses synthetic data and runs offline without installing profiles or calling a model.
 
 ```sh
 python observe.py --demo
 ```
 
-```text
-SYNTHETIC DEMO
-Scope       Threads   Turns   Responses   Reported tokens
-Root              1       2           2             1,200
-Subagents         1       1           1             1,800
-Observed tokens: 3,000
-Recorded responses only. Missing data is unknown. No quota or savings estimate.
-```
-
-**Why 3,000 instead of 3,800?** The main thread recorded 800 tokens for setup and 400 for review. The worker’s log repeats the 800 and adds 1,800 of its own. Only the new responses count. [Inspect the root](examples/root.jsonl) · [Inspect the worker](examples/worker.jsonl) · [Counting rules](docs/MEASURING.md#inspect-a-local-task)
-
-## Inspect your own thread
-
-Copy the thread ID from your Codex session or its local rollout filename. Replace `THREAD_ID` below. If you use a custom Codex home, replace the path too.
+To inspect a real thread, replace `THREAD_ID` with its ID and adjust the path if needed.
 
 ```sh
 python observe.py --home "$HOME/.codex" --root THREAD_ID --summary
 ```
 
-This reads local session records for the entire thread tree, including retries. It makes no model calls and changes no profiles. The summary prints counts and fixed labels. Keep detailed `--json` diagnostics private.
+The report covers the entire thread and its subagents. Records can be incomplete. Token counts alone can't tell you how much subscription quota you saved. Keep session logs and detailed diagnostics private.
 
-A dash means no usable total. Missing records can go undetected. A partial report shows only the tokens we can attribute. Token counts alone cannot tell you whether delegation saved quota or improved quality.
-
-## Compatibility and checks
-
-The observer depends on local Codex data formats. [Check compatibility](docs/COMPATIBILITY.md) before relying on a report. You can run the offline test suite with Python alone.
-
-```sh
-python -m unittest discover -s tests -q
-python economy.py self-test
-```
-
-## Optional profiles
-
-Five model profiles and seven roles are available separately. Review the [installation and rollback guide](INSTALL.md) before changing your setup. The observer works without these profiles.
-
-## Help improve attribution
-
-Found a missing or duplicated response? [Share a synthetic example](CONTRIBUTING.md) with the client version, expected count and observed count. Keep real session logs private.
-
-[Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Install and roll back](INSTALL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 Independent project. Unaffiliated with OpenAI.

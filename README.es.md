@@ -1,61 +1,64 @@
 # Codex Economy
 
-**Consulta el consumo de tokens de un hilo de Codex y sus subagentes sin contar dos veces el historial heredado.**
+**Haz más con la misma suscripción de Codex.**
 
 [![Pruebas sin conexión](https://github.com/TheNayek/Codex-Economy/actions/workflows/ci.yml/badge.svg)](https://github.com/TheNayek/Codex-Economy/actions/workflows/ci.yml)
 [![Licencia MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [English](README.md)
 
-Cuando delegas trabajo en Codex, el registro de un subagente puede incluir respuestas anteriores del hilo principal. Esta herramienta local de Python agrupa las respuestas por hilo para que veas qué consumo añadió la delegación.
+¿Para qué usar el mismo modelo y el mismo nivel de razonamiento para actualizar diez enlaces y para averiguar por qué se pierden datos al guardar?
 
-## Pruébalo en un minuto
+Codex Economy te ayuda a decidir dónde merece la pena gastar cuota. Instala cinco perfiles para elegir modelo y esfuerzo según la tarea, y da a Codex pautas para decidir cuándo delegar. La idea es terminar más trabajo sin perder calidad, contando también lo que cuesta revisar y corregir.
 
-Descarga el código y abre la carpeta del proyecto. Ejecuta el ejemplo sin conexión con Python 3.11 o posterior. No necesitas cuenta, clave de API ni instalar paquetes.
+## Copia esto en Codex
+
+Necesitas Git y Python 3.11 o posterior. Si prefieres ver los cambios antes de instalarlos, puedes pedirle solo el plan.
+
+```text
+Instala Codex Economy siguiendo esta guía:
+https://github.com/TheNayek/Codex-Economy/blob/main/INSTALL.md
+
+Comprueba qué modelos y niveles de razonamiento tengo disponibles.
+Adapta los cinco perfiles a mi cuenta. Conserva mi modelo predeterminado,
+mis permisos, mis integraciones y el resto de mis preferencias.
+Aplica y verifica los cambios. Dime qué perfil usar en mi próxima tarea,
+cómo seleccionarlo y cómo deshacer la instalación.
+```
+
+La instalación conserva el modelo de la sesión en curso. Abre una tarea nueva para cargar los roles. En la terminal puedes empezar con `codex --profile DIRECT`. En la aplicación de escritorio, elige el modelo y el nivel de razonamiento correspondientes en el selector del chat.
+
+## ¿Qué perfil elijo?
+
+| Lo que vas a hacer | Perfil | Configuración de ejemplo |
+| --- | --- | --- |
+| Actualizar diez enlaces y comprobar que funcionan | **DIRECT** | Luna · alto |
+| Añadir un filtro a una pantalla y cubrirlo con pruebas | **DEFAULT** | Sol 6.1 · alto |
+| Seguir con una migración cuyos pasos ya están claros | **CONTINUITY** | Sol 6.1 · medio |
+| Decidir si un cambio pequeño rompe la compatibilidad | **QUICK** | Astra · bajo |
+| Investigar una pérdida de datos que cuesta reproducir | **DEEP** | Astra · alto |
+
+Estos son los [ajustes incluidos](manifest.json). Tu configuración puede variar según los modelos disponibles. Tú eliges el perfil al empezar. Las [pautas de trabajo](policy.md) orientan a Codex durante la tarea.
+
+Para los diez enlaces, basta con cambiarlos y comprobarlos. Si se pierden datos, puede compensar dedicar más razonamiento desde el principio. Repetir tres veces una solución que falla también consume cuota.
+
+## ¿Cómo sé si me compensa?
+
+[Compara tareas parecidas](docs/MEASURING.md#a-small-comparison-you-can-reproduce) con los mismos criterios de aceptación. Cuenta los reintentos, la revisión y las correcciones hasta que el resultado funcione. El ahorro depende de tu trabajo y de tu plan.
+
+Si quieres ver qué parte del consumo registrado corresponde a los subagentes, ejecuta esta demo opcional desde la carpeta del proyecto. Usa datos ficticios y funciona sin conexión, sin instalar perfiles ni llamar a modelos.
 
 ```sh
 python observe.py --demo
 ```
 
-```text
-SYNTHETIC DEMO
-Scope       Threads   Turns   Responses   Reported tokens
-Root              1       2           2             1,200
-Subagents         1       1           1             1,800
-Observed tokens: 3,000
-Recorded responses only. Missing data is unknown. No quota or savings estimate.
-```
-
-**¿Por qué 3.000 en vez de 3.800?** El hilo principal registró 800 tokens de preparación y 400 de revisión. El registro del subagente repite los 800 iniciales y añade 1.800 propios. Cada respuesta se cuenta una sola vez. [Hilo principal](examples/root.jsonl) · [Subagente](examples/worker.jsonl) · [Reglas del cálculo](docs/MEASURING.md#inspect-a-local-task)
-
-## Consulta tu propio hilo
-
-Copia el identificador de la sesión de Codex o del nombre de su archivo de registro local. Sustituye `THREAD_ID` en el comando y ajusta la ruta si utilizas otro directorio de Codex.
+Para revisar un hilo real, sustituye `THREAD_ID` por su identificador y ajusta la ruta si hace falta.
 
 ```sh
 python observe.py --home "$HOME/.codex" --root THREAD_ID --summary
 ```
 
-El informe lee los registros locales del hilo y sus descendientes, incluidos los reintentos. No llama a modelos ni cambia perfiles. El resumen solo muestra cifras y etiquetas fijas. Mantén en privado el diagnóstico detallado de `--json`.
+El informe abarca todo el hilo y sus subagentes. Puede faltar información. Los tokens registrados por sí solos no indican cuánta cuota has ahorrado. Mantén en privado los registros y el diagnóstico detallado.
 
-Un guion indica que falta un total utilizable. Algunas ausencias pueden pasar inadvertidas. Si ves «Partial evidence», el informe solo suma los tokens que ha podido atribuir. El recuento por sí solo no demuestra que delegar ahorre cuota o mejore la calidad.
-
-## Compatibilidad y pruebas
-
-El observador depende de los formatos locales de Codex. [Comprueba la compatibilidad](docs/COMPATIBILITY.md) antes de interpretar el informe. Para ejecutar las pruebas sin conexión solo necesitas Python.
-
-```sh
-python -m unittest discover -s tests -q
-python economy.py self-test
-```
-
-## Perfiles opcionales
-
-Puedes instalar cinco perfiles de modelo y siete roles. Consulta la [guía de instalación y reversión](INSTALL.md) antes de modificar tu configuración. El observador funciona sin estos perfiles.
-
-## Ayuda a mejorar la atribución
-
-¿Falta una respuesta o se ha contado dos veces? [Comparte un ejemplo ficticio](CONTRIBUTING.md) con la versión del cliente, el resultado esperado y el observado. Mantén en privado los registros reales.
-
-[Historial de cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Licencia MIT](LICENSE)
+[Instalación y reversión](INSTALL.md) · [Compatibilidad](docs/COMPATIBILITY.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md)
 
 Proyecto independiente, sin afiliación con OpenAI.
